@@ -1,6 +1,8 @@
 package io.github.ogulcanogul1.miniredis.storage;
 
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
+import io.github.ogulcanogul1.miniredis.util.Glob;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -205,5 +207,25 @@ public interface Keyspace {
      */
     default long keyVersion(Bytes key) {
         return 0L;
+    }
+
+    /**
+     * Incrementally scans live keys matching optional {@code pattern}, returning up to {@code count}
+     * keys and a {@code nextCursor} ({@code 0} when complete).
+     */
+    default ScanPage scan(long cursor, byte[] pattern, int count) {
+        if (count < 1) {
+            throw new IllegalArgumentException("count must be >= 1, got " + count);
+        }
+        List<Bytes> all = new ArrayList<>();
+        forEachKey(k -> {
+            if (pattern == null || Glob.matches(pattern, k.toByteArray())) {
+                all.add(k);
+            }
+        });
+        int start = (int) Math.max(0L, Math.min(cursor, all.size()));
+        int end = Math.min(all.size(), start + count);
+        long next = end >= all.size() ? 0L : end;
+        return new ScanPage(next, all.subList(start, end));
     }
 }

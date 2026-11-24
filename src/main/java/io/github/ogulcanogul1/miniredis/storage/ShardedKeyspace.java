@@ -4,6 +4,7 @@ import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.ds.Dict;
 import io.github.ogulcanogul1.miniredis.ds.Hasher;
 import io.github.ogulcanogul1.miniredis.util.Clock;
+import io.github.ogulcanogul1.miniredis.util.Glob;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -949,6 +950,62 @@ final class ShardedKeyspace implements Keyspace {
                 action.accept(key);
             }
         }
+    }
+
+    @Override
+    public ScanPage scan(long cursor, byte[] pattern, int count) {
+        if (count < 1) {
+            throw new IllegalArgumentException("count must be >= 1, got " + count);
+        }
+        if (cursor < 0) {
+            return new ScanPage(0L, List.of());
+        }
+        int shardIdx = (int) (cursor >>> 32);
+        int offset = (int) cursor;
+        if (shardIdx >= shards.length || offset < 0) {
+            return new ScanPage(0L, List.of());
+        }
+        long now = clock.millis();
+        List<Bytes> out = new ArrayList<>(Math.min(count, 64));
+        while (shardIdx < shards.length && out.size() < count) {
+            Shard s = shards[shardIdx];
+            boolean shardFinished = false;
+            int nextOffset = offset;
+            s.readLock.lock();
+            try {
+                int pos = 0;
+                for (Dict.Entry<Bytes, RedisObject> e : s.dict) {
+                    if (pos < offset) {
+                        pos++;
+                        continue;
+                    }
+                    pos++;
+                    nextOffset = pos;
+                    if (!KeyspaceSupport.isExpired(s.expires.get(e.key()), now)) {
+                        if (pattern == null || Glob.matches(pattern, e.key().toByteArray())) {
+                            out.add(e.key());
+                        }
+                    }
+                    if (out.size() >= count) {
+                        break;
+                    }
+                }
+                if (pos >= s.dict.size()) {
+                    shardFinished = true;
+                }
+            } finally {
+                s.readLock.unlock();
+            }
+            if (shardFinished) {
+                shardIdx++;
+                offset = 0;
+            } else {
+                offset = nextOffset;
+                break;
+            }
+        }
+        long nextCursor = shardIdx >= shards.length ? 0L : (((long) shardIdx << 32) | (offset & 0xffff_ffffL));
+        return new ScanPage(nextCursor, out);
     }
 
     @Override

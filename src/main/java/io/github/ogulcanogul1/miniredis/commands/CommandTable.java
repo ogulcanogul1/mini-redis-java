@@ -56,6 +56,7 @@ public final class CommandTable {
                 new CommandSpec("pttl", 2, Set.of(Flag.READONLY), KeyCommands::pttl),
                 new CommandSpec("persist", 2, Set.of(Flag.WRITE), KeyCommands::persist),
                 new CommandSpec("keys", 2, Set.of(Flag.READONLY), KeyCommands::keys),
+                new CommandSpec("scan", -2, Set.of(Flag.READONLY), KeyCommands::scan),
                 new CommandSpec("dbsize", 1, Set.of(Flag.READONLY), KeyCommands::dbsize),
                 new CommandSpec("flushdb", -1, Set.of(Flag.WRITE), KeyCommands::flushdb),
                 new CommandSpec("lpush", -3, Set.of(Flag.WRITE), ListCommands::lpush),

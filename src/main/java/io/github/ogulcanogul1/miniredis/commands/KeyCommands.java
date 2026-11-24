@@ -1,10 +1,13 @@
 package io.github.ogulcanogul1.miniredis.commands;
 
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
+import io.github.ogulcanogul1.miniredis.storage.ScanPage;
 import io.github.ogulcanogul1.miniredis.util.Glob;
 import io.github.ogulcanogul1.miniredis.util.Numbers;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalLong;
 
 /**
@@ -120,6 +123,49 @@ final class KeyCommands {
     /** {@code PERSIST key}: removes an existing TTL, returning {@code 1} if removed. */
     static Reply persist(CommandContext ctx, List<Bytes> argv) {
         return Reply.integer(ctx.keyspace().persist(argv.get(1)) ? 1 : 0);
+    }
+
+    /** {@code SCAN cursor [MATCH pattern] [COUNT count]}: incremental cursor-based key scan. */
+    static Reply scan(CommandContext ctx, List<Bytes> argv) {
+        OptionalLong parsedCursor = parseLong(argv.get(1));
+        if (parsedCursor.isEmpty() || parsedCursor.getAsLong() < 0) {
+            return Errors.NOT_INTEGER;
+        }
+        long cursor = parsedCursor.getAsLong();
+        byte[] pattern = null;
+        int count = 10;
+        int i = 2;
+        while (i < argv.size()) {
+            String opt = argv.get(i).decode(StandardCharsets.UTF_8).toUpperCase(Locale.ROOT);
+            if ("MATCH".equals(opt)) {
+                if (i + 1 >= argv.size()) {
+                    return Errors.SYNTAX;
+                }
+                pattern = argv.get(i + 1).toByteArray();
+                i += 2;
+            } else if ("COUNT".equals(opt)) {
+                if (i + 1 >= argv.size()) {
+                    return Errors.SYNTAX;
+                }
+                OptionalLong parsedCount = parseLong(argv.get(i + 1));
+                if (parsedCount.isEmpty()) {
+                    return Errors.NOT_INTEGER;
+                }
+                if (parsedCount.getAsLong() < 1 || parsedCount.getAsLong() > Integer.MAX_VALUE) {
+                    return Errors.SYNTAX;
+                }
+                count = (int) parsedCount.getAsLong();
+                i += 2;
+            } else {
+                return Errors.SYNTAX;
+            }
+        }
+        ScanPage page = ctx.keyspace().scan(cursor, pattern, count);
+        List<Reply> keyReplies = new ArrayList<>(page.keys().size());
+        for (Bytes key : page.keys()) {
+            keyReplies.add(Reply.bulk(key));
+        }
+        return Reply.array(List.of(Reply.bulk(Bytes.utf8(Long.toString(page.nextCursor()))), Reply.array(keyReplies)));
     }
 
     private static OptionalLong parseLong(Bytes raw) {
