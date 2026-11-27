@@ -79,6 +79,22 @@ public interface Keyspace {
     /** Returns the 0-based rank of {@code member} in the sorted set at {@code key}. */
     KeyspaceResult<OptionalLong> zrank(Bytes key, Bytes member);
 
+    /**
+     * Reserves a new Bloom filter at {@code key} with {@code errorRate} in {@code (0, 1)} and
+     * {@code capacity >= 1}, returning {@code true} if created or {@code false} if {@code key}
+     * already exists.
+     */
+    KeyspaceResult<Boolean> bloomReserve(Bytes key, double errorRate, long capacity);
+
+    /**
+     * Adds {@code item} to the Bloom filter at {@code key} (auto-creating a default filter when
+     * absent), returning {@code true} if at least one bit was newly set.
+     */
+    KeyspaceResult<Boolean> bloomAdd(Bytes key, Bytes item);
+
+    /** Tests whether {@code item} may be present in the Bloom filter at {@code key}. */
+    KeyspaceResult<Boolean> bloomExists(Bytes key, Bytes item);
+
     /** Sets {@code key} to {@code value} unconditionally, clearing any existing TTL. */
     void set(Bytes key, Bytes value);
 

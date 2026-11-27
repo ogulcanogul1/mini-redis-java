@@ -29,6 +29,7 @@ public final class RdbCodec {
     private static final byte TYPE_HASH = 3;
     private static final byte TYPE_SET = 4;
     private static final byte TYPE_ZSET = 5;
+    private static final byte TYPE_BLOOM = 6;
 
     private RdbCodec() {}
 
@@ -100,6 +101,7 @@ public final class RdbCodec {
             case SnapshotEntry.HashVal ignored -> TYPE_HASH;
             case SnapshotEntry.SetVal ignored -> TYPE_SET;
             case SnapshotEntry.ZSetVal ignored -> TYPE_ZSET;
+            case SnapshotEntry.BloomVal ignored -> TYPE_BLOOM;
         };
         out.writeByte(tag);
         out.writeLong(entry.expireAtMillis());
@@ -129,6 +131,14 @@ public final class RdbCodec {
                 for (ZSetEntry ze : z.entries()) {
                     writeBytes(out, ze.member());
                     out.writeDouble(ze.score());
+                }
+            }
+            case SnapshotEntry.BloomVal b -> {
+                out.writeInt(b.bitSize());
+                out.writeInt(b.hashFunctions());
+                out.writeInt(b.words().size());
+                for (long w : b.words()) {
+                    out.writeLong(w);
                 }
             }
         }
@@ -179,6 +189,25 @@ public final class RdbCodec {
                     items.add(new ZSetEntry(m, score));
                 }
                 yield new SnapshotEntry.ZSetVal(items);
+            }
+            case TYPE_BLOOM -> {
+                if (buf.remaining() < 8) {
+                    throw new RdbException("truncated bloom filter header");
+                }
+                int bitSize = buf.getInt();
+                int hashFunctions = buf.getInt();
+                int wordCount = readCount(buf);
+                if (bitSize <= 0 || (bitSize & 63) != 0 || hashFunctions < 1 || bitSize / 64 != wordCount) {
+                    throw new RdbException("invalid bloom filter header");
+                }
+                if (buf.remaining() < (long) wordCount * 8L) {
+                    throw new RdbException("truncated bloom filter words");
+                }
+                List<Long> words = new ArrayList<>(wordCount);
+                for (int i = 0; i < wordCount; i++) {
+                    words.add(buf.getLong());
+                }
+                yield new SnapshotEntry.BloomVal(bitSize, hashFunctions, words);
             }
             default -> throw new RdbException("unknown RDB type tag: " + tag);
         };

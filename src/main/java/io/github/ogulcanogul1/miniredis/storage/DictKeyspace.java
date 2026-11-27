@@ -1,5 +1,6 @@
 package io.github.ogulcanogul1.miniredis.storage;
 
+import io.github.ogulcanogul1.miniredis.ds.BloomFilter;
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.ds.Dict;
 import io.github.ogulcanogul1.miniredis.ds.Hasher;
@@ -343,6 +344,56 @@ final class DictKeyspace implements Keyspace {
         }
         zsetObj.touch(now);
         return KeyspaceResult.ok(KeyspaceSupport.rankZSet(zsetObj, member));
+    }
+
+    @Override
+    public KeyspaceResult<Boolean> bloomReserve(Bytes key, double errorRate, long capacity) {
+        Objects.requireNonNull(key, "key");
+        BloomFilter filter = BloomFilter.create(errorRate, capacity);
+        long now = clock.millis();
+        if (purgeIfExpired(key, now)) {
+            return KeyspaceResult.ok(false);
+        }
+        dict.put(key, RedisObject.bloom(filter, now));
+        expires.remove(key);
+        return KeyspaceResult.ok(true);
+    }
+
+    @Override
+    public KeyspaceResult<Boolean> bloomAdd(Bytes key, Bytes item) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(item, "item");
+        long now = clock.millis();
+        purgeIfExpired(key, now);
+        RedisObject existing = dict.get(key);
+        RedisObject.BloomObj bloomObj;
+        if (existing == null) {
+            bloomObj = RedisObject.bloom(
+                    BloomFilter.create(BloomFilter.DEFAULT_ERROR_RATE, BloomFilter.DEFAULT_CAPACITY), now);
+            dict.put(key, bloomObj);
+        } else if (existing instanceof RedisObject.BloomObj bo) {
+            bloomObj = bo;
+            bloomObj.touch(now);
+        } else {
+            return KeyspaceResult.wrongType();
+        }
+        return KeyspaceResult.ok(bloomObj.filter().add(item));
+    }
+
+    @Override
+    public KeyspaceResult<Boolean> bloomExists(Bytes key, Bytes item) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(item, "item");
+        long now = clock.millis();
+        RedisObject obj = liveObject(key, now);
+        if (obj == null) {
+            return KeyspaceResult.ok(false);
+        }
+        if (!(obj instanceof RedisObject.BloomObj bloomObj)) {
+            return KeyspaceResult.wrongType();
+        }
+        bloomObj.touch(now);
+        return KeyspaceResult.ok(bloomObj.filter().mightContain(item));
     }
 
     @Override

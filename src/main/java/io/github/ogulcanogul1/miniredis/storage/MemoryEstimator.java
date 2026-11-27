@@ -54,6 +54,8 @@ final class MemoryEstimator {
                 }
                 yield total;
             }
+            case RedisObject.BloomObj b ->
+                OBJECT_WRAPPER_OVERHEAD + 40L + (long) b.filter().wordCount() * 8L;
         };
     }
 

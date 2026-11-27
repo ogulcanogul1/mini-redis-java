@@ -1,5 +1,6 @@
 package io.github.ogulcanogul1.miniredis.storage;
 
+import io.github.ogulcanogul1.miniredis.ds.BloomFilter;
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.ds.Dict;
 import io.github.ogulcanogul1.miniredis.ds.Hasher;
@@ -479,6 +480,77 @@ final class ShardedKeyspace implements Keyspace {
             }
             zsetObj.touch(now);
             return KeyspaceResult.ok(KeyspaceSupport.rankZSet(zsetObj, member));
+        } finally {
+            s.readLock.unlock();
+        }
+    }
+
+    @Override
+    public KeyspaceResult<Boolean> bloomReserve(Bytes key, double errorRate, long capacity) {
+        Objects.requireNonNull(key, "key");
+        BloomFilter filter = BloomFilter.create(errorRate, capacity);
+        long now = clock.millis();
+        Shard s = shardFor(key);
+        s.writeLock.lock();
+        try {
+            if (s.purgeIfExpired(key, now)) {
+                return KeyspaceResult.ok(false);
+            }
+            s.dict.put(key, RedisObject.bloom(filter, now));
+            s.expires.remove(key);
+            s.bumpVersion(key, versionSeq.incrementAndGet());
+            return KeyspaceResult.ok(true);
+        } finally {
+            s.writeLock.unlock();
+        }
+    }
+
+    @Override
+    public KeyspaceResult<Boolean> bloomAdd(Bytes key, Bytes item) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(item, "item");
+        long now = clock.millis();
+        Shard s = shardFor(key);
+        s.writeLock.lock();
+        try {
+            s.purgeIfExpired(key, now);
+            RedisObject existing = s.dict.get(key);
+            RedisObject.BloomObj bloomObj;
+            if (existing == null) {
+                bloomObj = RedisObject.bloom(
+                        BloomFilter.create(BloomFilter.DEFAULT_ERROR_RATE, BloomFilter.DEFAULT_CAPACITY), now);
+                s.dict.put(key, bloomObj);
+            } else if (existing instanceof RedisObject.BloomObj bo) {
+                bloomObj = bo;
+                bloomObj.touch(now);
+            } else {
+                return KeyspaceResult.wrongType();
+            }
+            boolean changed = bloomObj.filter().add(item);
+            s.bumpVersion(key, versionSeq.incrementAndGet());
+            return KeyspaceResult.ok(changed);
+        } finally {
+            s.writeLock.unlock();
+        }
+    }
+
+    @Override
+    public KeyspaceResult<Boolean> bloomExists(Bytes key, Bytes item) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(item, "item");
+        long now = clock.millis();
+        Shard s = shardFor(key);
+        s.readLock.lock();
+        try {
+            RedisObject obj = s.liveObject(key, now);
+            if (obj == null) {
+                return KeyspaceResult.ok(false);
+            }
+            if (!(obj instanceof RedisObject.BloomObj bloomObj)) {
+                return KeyspaceResult.wrongType();
+            }
+            bloomObj.touch(now);
+            return KeyspaceResult.ok(bloomObj.filter().mightContain(item));
         } finally {
             s.readLock.unlock();
         }

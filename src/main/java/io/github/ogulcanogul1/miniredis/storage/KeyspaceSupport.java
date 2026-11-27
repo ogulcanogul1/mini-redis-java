@@ -1,5 +1,6 @@
 package io.github.ogulcanogul1.miniredis.storage;
 
+import io.github.ogulcanogul1.miniredis.ds.BloomFilter;
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.ds.Dict;
 import io.github.ogulcanogul1.miniredis.ds.SkipList;
@@ -259,6 +260,15 @@ final class KeyspaceSupport {
             case RedisObject.HashObj h -> new SnapshotEntry.HashVal(getAllHash(h));
             case RedisObject.SetObj s -> new SnapshotEntry.SetVal(allSetMembers(s));
             case RedisObject.ZSetObj z -> new SnapshotEntry.ZSetVal(rangeZSet(z, 0, -1));
+            case RedisObject.BloomObj b -> {
+                long[] raw = b.filter().toWordArray();
+                List<Long> words = new ArrayList<>(raw.length);
+                for (long w : raw) {
+                    words.add(w);
+                }
+                yield new SnapshotEntry.BloomVal(
+                        b.filter().bitSize(), b.filter().hashFunctions(), words);
+            }
         };
         return new SnapshotEntry(key, exp, val);
     }
@@ -285,6 +295,13 @@ final class KeyspaceSupport {
                 RedisObject.ZSetObj obj = RedisObject.zset(nowMillis);
                 addZSet(obj, z.entries());
                 yield obj;
+            }
+            case SnapshotEntry.BloomVal b -> {
+                long[] raw = new long[b.words().size()];
+                for (int i = 0; i < raw.length; i++) {
+                    raw[i] = b.words().get(i);
+                }
+                yield RedisObject.bloom(new BloomFilter(b.bitSize(), b.hashFunctions(), raw), nowMillis);
             }
         };
     }

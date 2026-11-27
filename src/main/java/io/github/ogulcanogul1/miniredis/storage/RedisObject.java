@@ -1,5 +1,6 @@
 package io.github.ogulcanogul1.miniredis.storage;
 
+import io.github.ogulcanogul1.miniredis.ds.BloomFilter;
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.ds.Dict;
 import io.github.ogulcanogul1.miniredis.ds.SkipList;
@@ -27,7 +28,8 @@ abstract sealed class RedisObject
                 RedisObject.ListObj,
                 RedisObject.HashObj,
                 RedisObject.SetObj,
-                RedisObject.ZSetObj {
+                RedisObject.ZSetObj,
+                RedisObject.BloomObj {
 
     static final int LFU_INIT_VAL = 5;
     static final int DEFAULT_LFU_LOG_FACTOR = 10;
@@ -41,7 +43,8 @@ abstract sealed class RedisObject
         LIST,
         HASH,
         SET,
-        ZSET
+        ZSET,
+        BLOOM
     }
 
     private volatile long lru;
@@ -68,6 +71,10 @@ abstract sealed class RedisObject
 
     static ZSetObj zset(long nowMillis) {
         return new ZSetObj(nowMillis);
+    }
+
+    static BloomObj bloom(BloomFilter filter, long nowMillis) {
+        return new BloomObj(filter, nowMillis);
     }
 
     abstract Type type();
@@ -225,6 +232,24 @@ abstract sealed class RedisObject
 
         SkipList skipList() {
             return skipList;
+        }
+    }
+
+    static final class BloomObj extends RedisObject {
+        private final BloomFilter filter;
+
+        private BloomObj(BloomFilter filter, long nowMillis) {
+            super(nowMillis);
+            this.filter = Objects.requireNonNull(filter, "filter");
+        }
+
+        @Override
+        Type type() {
+            return Type.BLOOM;
+        }
+
+        BloomFilter filter() {
+            return filter;
         }
     }
 }
