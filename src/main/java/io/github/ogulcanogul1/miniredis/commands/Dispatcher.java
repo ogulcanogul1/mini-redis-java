@@ -47,6 +47,7 @@ public final class Dispatcher {
     private final boolean replicaReadOnly;
     private final PubSubBroker pubSub = new PubSubBroker();
     private final ReplicationBroker replication = new ReplicationBroker();
+    private final BlockingListBroker blockingLists = new BlockingListBroker();
 
     public Dispatcher(CommandTable table, CommandContext ctx) {
         this(table, ctx, (spec, argv, reply) -> {});
@@ -110,11 +111,12 @@ public final class Dispatcher {
         return new SessionAuthState(authenticated, blocked, asyncReplySink);
     }
 
-    /** Cleans up per-session resources (Pub/Sub subscriptions, replica sinks) on disconnect. */
+    /** Cleans up per-session resources (Pub/Sub subscriptions, replica sinks, blocked list waiters) on disconnect. */
     public void closeSession(SessionAuthState authState) {
         if (authState != null) {
             pubSub.unsubscribeAll(authState);
             replication.removeReplica(authState);
+            blockingLists.removeSession(authState);
         }
     }
 
@@ -236,6 +238,20 @@ public final class Dispatcher {
             return QUEUED;
         }
 
+        if ("blpop".equals(cmdName) || "brpop".equals(cmdName)) {
+            if (replicaReadOnly) {
+                return recordError(READONLY_REPLICA_ERROR);
+            }
+            ctx.stats().recordCommand();
+            Reply reply = blockingLists.handleBlockingPop(ctx.keyspace(), authState, argv, "blpop".equals(cmdName));
+            if (reply instanceof Reply.ErrorReply) {
+                ctx.stats().recordErrorReply();
+            } else if (reply != Reply.NO_REPLY && reply != Reply.NULL_ARRAY) {
+                ctx.stats().recordWriteForRdb();
+            }
+            return reply;
+        }
+
         ctx.stats().recordCommand();
         return executeSpec(spec, argv);
     }
@@ -319,6 +335,7 @@ public final class Dispatcher {
                 ctx.stats().recordWriteForRdb();
                 writeListener.onWrite(spec, argv, reply);
                 replication.propagate(argv);
+                blockingLists.onAfterWrite(ctx.keyspace());
                 if (maxMemoryBytes > 0 && evictionPolicy != EvictionPolicy.NOEVICTION) {
                     ctx.keyspace().evictIfNeeded(maxMemoryBytes, evictionPolicy, DEFAULT_EVICTION_SAMPLES);
                 }

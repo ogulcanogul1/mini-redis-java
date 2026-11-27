@@ -37,6 +37,9 @@ public final class RespWriter {
             }
             case Reply.NullBulk n -> out.writeBytes(NULL_BULK);
             case Reply.ArrayReply a -> {
+                if (a == Reply.NO_REPLY) {
+                    return;
+                }
                 if (a == Reply.NULL_ARRAY) {
                     out.writeBytes(NULL_ARRAY);
                     return;

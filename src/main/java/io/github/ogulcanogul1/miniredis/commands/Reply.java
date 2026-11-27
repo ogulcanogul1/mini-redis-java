@@ -22,8 +22,14 @@ public sealed interface Reply {
     /** {@code $-1}: the nil bulk string. */
     Reply NIL = new NullBulk();
 
-    /** {@code *-1}: the nil array (returned by aborted {@code EXEC} after {@code WATCH}). */
+    /** {@code *-1}: the nil array (returned by aborted {@code EXEC} after {@code WATCH} or timed-out {@code BLPOP}). */
     Reply NULL_ARRAY = new ArrayReply(NullArraySentinel.INSTANCE);
+
+    /**
+     * Sentinel reply indicating that the command has registered an asynchronous completion callback
+     * (e.g. blocked {@code BLPOP}/{@code BRPOP}) and no synchronous bytes should be written now.
+     */
+    Reply NO_REPLY = new ArrayReply(NoReplySentinel.INSTANCE);
 
     /**
      * A simple string: {@code +text}.
@@ -65,7 +71,7 @@ public sealed interface Reply {
     /** An array: {@code *count elements} (or {@link #NULL_ARRAY} for {@code *-1}). */
     record ArrayReply(List<Reply> elements) implements Reply {
         public ArrayReply {
-            if (elements != NullArraySentinel.INSTANCE) {
+            if (elements != NullArraySentinel.INSTANCE && elements != NoReplySentinel.INSTANCE) {
                 elements = List.copyOf(elements); // also rejects null and null elements
             }
         }
@@ -75,6 +81,12 @@ public sealed interface Reply {
         static final List<Reply> INSTANCE = Collections.unmodifiableList(new ArrayList<>(0));
 
         private NullArraySentinel() {}
+    }
+
+    final class NoReplySentinel {
+        static final List<Reply> INSTANCE = Collections.unmodifiableList(new ArrayList<>(0));
+
+        private NoReplySentinel() {}
     }
 
     static Reply simple(String text) {

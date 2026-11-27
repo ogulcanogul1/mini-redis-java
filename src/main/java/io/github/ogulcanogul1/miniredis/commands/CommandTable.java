@@ -63,6 +63,8 @@ public final class CommandTable {
                 new CommandSpec("rpush", -3, Set.of(Flag.WRITE), ListCommands::rpush),
                 new CommandSpec("lpop", 2, Set.of(Flag.WRITE), ListCommands::lpop),
                 new CommandSpec("rpop", 2, Set.of(Flag.WRITE), ListCommands::rpop),
+                new CommandSpec("blpop", -3, Set.of(Flag.WRITE), ListCommands::blpop),
+                new CommandSpec("brpop", -3, Set.of(Flag.WRITE), ListCommands::brpop),
                 new CommandSpec("lrange", 4, Set.of(Flag.READONLY), ListCommands::lrange),
                 new CommandSpec("llen", 2, Set.of(Flag.READONLY), ListCommands::llen),
                 new CommandSpec("hset", -4, Set.of(Flag.WRITE), HashCommands::hset),
