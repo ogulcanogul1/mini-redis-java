@@ -214,6 +214,8 @@ public final class ConfigParser {
                         case "noeviction" -> EvictionPolicy.NOEVICTION;
                         case "allkeys-lru" -> EvictionPolicy.ALLKEYS_LRU;
                         case "volatile-lru" -> EvictionPolicy.VOLATILE_LRU;
+                        case "allkeys-lfu" -> EvictionPolicy.ALLKEYS_LFU;
+                        case "volatile-lfu" -> EvictionPolicy.VOLATILE_LFU;
                         case "allkeys-random" -> EvictionPolicy.ALLKEYS_RANDOM;
                         case "volatile-random" -> EvictionPolicy.VOLATILE_RANDOM;
                         default -> throw new ConfigException("invalid maxmemory-policy: " + value);

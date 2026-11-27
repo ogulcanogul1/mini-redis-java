@@ -422,7 +422,11 @@ final class HashMapKeyspace implements Keyspace {
         RedisObject current = map.get(key);
         IncrResult result = KeyspaceSupport.computeIncrement(current == null ? null : current.asString(), delta);
         if (result instanceof IncrResult.Ok ok) {
-            map.put(key, RedisObject.string(KeyspaceSupport.formatLong(ok.value()), now));
+            RedisObject next = RedisObject.string(KeyspaceSupport.formatLong(ok.value()), now);
+            if (current != null) {
+                next.inheritAndTouch(current, now);
+            }
+            map.put(key, next);
         }
         return result;
     }
@@ -570,23 +574,35 @@ final class HashMapKeyspace implements Keyspace {
         if (maxMemoryBytes <= 0 || policy == EvictionPolicy.NOEVICTION) {
             return 0;
         }
-        boolean volatileOnly = policy == EvictionPolicy.VOLATILE_LRU || policy == EvictionPolicy.VOLATILE_RANDOM;
+        boolean volatileOnly = policy == EvictionPolicy.VOLATILE_LRU
+                || policy == EvictionPolicy.VOLATILE_LFU
+                || policy == EvictionPolicy.VOLATILE_RANDOM;
         boolean lru = policy == EvictionPolicy.ALLKEYS_LRU || policy == EvictionPolicy.VOLATILE_LRU;
+        boolean lfu = policy == EvictionPolicy.ALLKEYS_LFU || policy == EvictionPolicy.VOLATILE_LFU;
+        long now = clock.millis();
         long used = usedMemoryBytes();
         int evicted = 0;
         while (used > maxMemoryBytes) {
             Bytes victim = null;
+            int minFreq = Integer.MAX_VALUE;
             long oldestLru = Long.MAX_VALUE;
             for (Bytes k : volatileOnly ? expires.keySet() : map.keySet()) {
                 RedisObject obj = map.get(k);
                 if (obj == null) {
                     continue;
                 }
-                if (!lru) {
+                if (!lru && !lfu) {
                     victim = k;
                     break;
                 }
-                if (obj.lru() < oldestLru) {
+                if (lfu) {
+                    int freq = obj.lfuCounter(now);
+                    if (victim == null || freq < minFreq || (freq == minFreq && obj.lru() < oldestLru)) {
+                        minFreq = freq;
+                        oldestLru = obj.lru();
+                        victim = k;
+                    }
+                } else if (victim == null || obj.lru() < oldestLru) {
                     oldestLru = obj.lru();
                     victim = k;
                 }

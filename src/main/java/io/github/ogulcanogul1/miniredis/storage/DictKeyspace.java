@@ -423,7 +423,11 @@ final class DictKeyspace implements Keyspace {
         RedisObject current = dict.get(key);
         IncrResult result = KeyspaceSupport.computeIncrement(current == null ? null : current.asString(), delta);
         if (result instanceof IncrResult.Ok ok) {
-            dict.put(key, RedisObject.string(KeyspaceSupport.formatLong(ok.value()), now));
+            RedisObject next = RedisObject.string(KeyspaceSupport.formatLong(ok.value()), now);
+            if (current != null) {
+                next.inheritAndTouch(current, now);
+            }
+            dict.put(key, next);
         }
         return result;
     }
@@ -584,8 +588,10 @@ final class DictKeyspace implements Keyspace {
         if (maxMemoryBytes <= 0 || policy == EvictionPolicy.NOEVICTION) {
             return 0;
         }
-        boolean volatileOnly = policy == EvictionPolicy.VOLATILE_LRU || policy == EvictionPolicy.VOLATILE_RANDOM;
-        boolean lru = policy == EvictionPolicy.ALLKEYS_LRU || policy == EvictionPolicy.VOLATILE_LRU;
+        boolean volatileOnly = policy == EvictionPolicy.VOLATILE_LRU
+                || policy == EvictionPolicy.VOLATILE_LFU
+                || policy == EvictionPolicy.VOLATILE_RANDOM;
+        long now = clock.millis();
         long used = usedMemoryBytes();
         int evicted = 0;
         while (used > maxMemoryBytes) {
@@ -593,7 +599,7 @@ final class DictKeyspace implements Keyspace {
             if (sample.isEmpty()) {
                 break;
             }
-            Bytes victim = pickVictim(dict, sample, lru);
+            Bytes victim = pickVictim(dict, sample, policy, now);
             if (victim == null) {
                 break;
             }
@@ -607,15 +613,29 @@ final class DictKeyspace implements Keyspace {
         return evicted;
     }
 
-    private static Bytes pickVictim(Dict<Bytes, RedisObject> dict, List<Bytes> sample, boolean lru) {
-        if (!lru) {
+    private static Bytes pickVictim(
+            Dict<Bytes, RedisObject> dict, List<Bytes> sample, EvictionPolicy policy, long nowMillis) {
+        boolean lru = policy == EvictionPolicy.ALLKEYS_LRU || policy == EvictionPolicy.VOLATILE_LRU;
+        boolean lfu = policy == EvictionPolicy.ALLKEYS_LFU || policy == EvictionPolicy.VOLATILE_LFU;
+        if (!lru && !lfu) {
             return sample.getFirst();
         }
         Bytes best = null;
+        int minFreq = Integer.MAX_VALUE;
         long oldestLru = Long.MAX_VALUE;
         for (Bytes key : sample) {
             RedisObject obj = dict.get(key);
-            if (obj != null && (best == null || obj.lru() < oldestLru)) {
+            if (obj == null) {
+                continue;
+            }
+            if (lfu) {
+                int freq = obj.lfuCounter(nowMillis);
+                if (best == null || freq < minFreq || (freq == minFreq && obj.lru() < oldestLru)) {
+                    minFreq = freq;
+                    oldestLru = obj.lru();
+                    best = key;
+                }
+            } else if (best == null || obj.lru() < oldestLru) {
                 oldestLru = obj.lru();
                 best = key;
             }
