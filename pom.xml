@@ -19,7 +19,7 @@
         <archunit.version>1.5.1</archunit.version>
         <slf4j.version>2.0.20</slf4j.version>
         <logback.version>1.6.8</logback.version>
-        <failsafe.version>3.6.1</failsafe.version>
+        <failsafe.version>3.7.0</failsafe.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco.version>0.8.16</jacoco.version>
     </properties>
