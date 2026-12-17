@@ -4,7 +4,7 @@
 
 A Redis-compatible, multithreaded, persistent in-memory key-value store written from scratch in Java 21 (Maven, zero frameworks), as a systems-engineering learning project.
 
-> **Status:** Complete through **Phase 10.4** — custom `Dict` with SipHash-2-4, RESP2 parser/writer, 5 selectable I/O models (`multi-reactor` default), sharded lock-ordered storage, TTL + approximate LRU eviction (`--maxmemory`), Lists/Hashes/Sets/Sorted Sets (`SkipList`), AOF + RDB snapshot persistence (`SAVE`/`BGSAVE`), `INFO`/`AUTH`/`protected-mode`, Transactions (`MULTI`/`EXEC`/`WATCH`), Pub/Sub, Cluster hash slots, and Master-Replica replication (`--replicaof`).
+> **Status:** Complete through **Phase 11.5** — custom `Dict` with SipHash-2-4, RESP2 parser/writer, 5 selectable I/O models (`multi-reactor` default), sharded lock-ordered storage, TTL + approximate LRU & Morris LFU eviction (`--maxmemory`), Lists/Hashes/Sets/Sorted Sets (`SkipList`), Bloom Filters (`BF.*`), Redis Streams (`XADD`/`XLEN`/`XRANGE`), non-blocking `BLPOP`/`BRPOP`, cursor-based `SCAN`, AOF + RDB snapshot persistence (`SAVE`/`BGSAVE`), `INFO`/`AUTH`/`protected-mode`, Transactions (`MULTI`/`EXEC`/`WATCH`), Pub/Sub, Cluster hash slots, and Master-Replica replication (`--replicaof`).
 
 ## Requirements
 
@@ -16,11 +16,13 @@ A Redis-compatible, multithreaded, persistent in-memory key-value store written 
 
 - **Connection & Security:** `PING [message]`, `ECHO message`, `AUTH password`, `INFO [section]`, `QUIT`
 - **Strings & Atomic Counters:** `SET key value [EX sec | PX ms | EXAT ts | PXAT ts] [NX | XX]`, `GET key`, `INCR key`, `DECR key`, `INCRBY key increment`, `DECRBY key decrement`, `MGET key [key ...]`, `MSET key value [key value ...]`
-- **Keys & TTL:** `DEL key [key ...]`, `UNLINK key [key ...]`, `EXISTS key [key ...]`, `RENAME source target`, `KEYS pattern`, `DBSIZE`, `FLUSHDB`, `EXPIRE key sec`, `PEXPIRE key ms`, `PEXPIREAT key ts`, `TTL key`, `PTTL key`, `PERSIST key`
-- **Lists:** `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LRANGE`, `LLEN`
+- **Keys & TTL:** `DEL key [key ...]`, `UNLINK key [key ...]`, `EXISTS key [key ...]`, `RENAME source target`, `KEYS pattern`, `SCAN cursor [MATCH pattern] [COUNT count]`, `DBSIZE`, `FLUSHDB`, `EXPIRE key sec`, `PEXPIRE key ms`, `PEXPIREAT key ts`, `TTL key`, `PTTL key`, `PERSIST key`
+- **Lists:** `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `BLPOP`, `BRPOP`, `LRANGE`, `LLEN`
 - **Hashes:** `HSET`, `HGET`, `HDEL`, `HGETALL`
 - **Sets:** `SADD`, `SREM`, `SISMEMBER`, `SMEMBERS`
 - **Sorted Sets (`SkipList` + `Dict`):** `ZADD`, `ZSCORE`, `ZRANGE`, `ZRANGEBYSCORE`, `ZRANK`
+- **Bloom Filters:** `BF.RESERVE`, `BF.ADD`, `BF.EXISTS`
+- **Streams:** `XADD`, `XLEN`, `XRANGE`
 - **Persistence:** `SAVE`, `BGSAVE`
 - **Transactions:** `MULTI`, `EXEC`, `DISCARD`, `WATCH`, `UNWATCH`
 - **Pub/Sub:** `SUBSCRIBE`, `UNSUBSCRIBE`, `PUBLISH`
@@ -70,7 +72,7 @@ Configuration can be supplied via a Redis-style config file (`key value` lines) 
 - `--client-output-buffer-limit <bytes>` (default `16777216`), `--idle-timeout-seconds <sec>` (default `0`, disabled)
 - `--worker-threads <n>` (default `8`), `--queue-capacity <n>` (default `256`)
 - `--shards <power-of-two>` (default `16`), `--lock-type <rwlock|mutex>` (default `rwlock`)
-- `--maxmemory <bytes>` (default `0`, unlimited), `--maxmemory-policy <noeviction|allkeys-lru|volatile-lru|allkeys-random|volatile-random>` (default `noeviction`)
+- `--maxmemory <bytes>` (default `0`, unlimited), `--maxmemory-policy <noeviction|allkeys-lru|volatile-lru|allkeys-lfu|volatile-lfu|allkeys-random|volatile-random>` (default `noeviction`)
 - `--appendonly <yes|no>` (default `no`), `--appendfilename <path>` (default `appendonly.aof`), `--appendfsync <always|everysec|no>` (default `everysec`)
 - `--dbfilename <path>` (default `dump.rdb`)
 - `--requirepass <password>` (default unset), `--protected-mode <yes|no>` (default `yes`)
