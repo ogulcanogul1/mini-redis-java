@@ -397,6 +397,64 @@ final class DictKeyspace implements Keyspace {
     }
 
     @Override
+    public KeyspaceResult<Optional<StreamId>> streamAdd(Bytes key, StreamId requestedId, List<Bytes> fieldsAndValues) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(fieldsAndValues, "fieldsAndValues");
+        long now = clock.millis();
+        purgeIfExpired(key, now);
+        RedisObject existing = dict.get(key);
+        RedisObject.StreamObj streamObj;
+        boolean created = false;
+        if (existing == null) {
+            streamObj = RedisObject.stream(now);
+            created = true;
+        } else if (existing instanceof RedisObject.StreamObj st) {
+            streamObj = st;
+        } else {
+            return KeyspaceResult.wrongType();
+        }
+        Optional<StreamId> added = KeyspaceSupport.addStream(streamObj, requestedId, fieldsAndValues, now);
+        if (added.isPresent()) {
+            if (created) {
+                dict.put(key, streamObj);
+            } else {
+                streamObj.touch(now);
+            }
+        }
+        return KeyspaceResult.ok(added);
+    }
+
+    @Override
+    public KeyspaceResult<Integer> streamLen(Bytes key) {
+        Objects.requireNonNull(key, "key");
+        long now = clock.millis();
+        RedisObject obj = liveObject(key, now);
+        if (obj == null) {
+            return KeyspaceResult.ok(0);
+        }
+        if (!(obj instanceof RedisObject.StreamObj streamObj)) {
+            return KeyspaceResult.wrongType();
+        }
+        streamObj.touch(now);
+        return KeyspaceResult.ok(streamObj.entries().size());
+    }
+
+    @Override
+    public KeyspaceResult<List<StreamEntry>> streamRange(Bytes key, StreamId start, StreamId end, int count) {
+        Objects.requireNonNull(key, "key");
+        long now = clock.millis();
+        RedisObject obj = liveObject(key, now);
+        if (obj == null) {
+            return KeyspaceResult.ok(List.of());
+        }
+        if (!(obj instanceof RedisObject.StreamObj streamObj)) {
+            return KeyspaceResult.wrongType();
+        }
+        streamObj.touch(now);
+        return KeyspaceResult.ok(KeyspaceSupport.rangeStream(streamObj, start, end, count));
+    }
+
+    @Override
     public void set(Bytes key, Bytes value) {
         set(key, value, SetCondition.ALWAYS, null);
     }

@@ -2,6 +2,8 @@ package io.github.ogulcanogul1.miniredis.persistence;
 
 import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.storage.SnapshotEntry;
+import io.github.ogulcanogul1.miniredis.storage.StreamEntry;
+import io.github.ogulcanogul1.miniredis.storage.StreamId;
 import io.github.ogulcanogul1.miniredis.storage.ZSetEntry;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -30,6 +32,7 @@ public final class RdbCodec {
     private static final byte TYPE_SET = 4;
     private static final byte TYPE_ZSET = 5;
     private static final byte TYPE_BLOOM = 6;
+    private static final byte TYPE_STREAM = 7;
 
     private RdbCodec() {}
 
@@ -102,6 +105,7 @@ public final class RdbCodec {
             case SnapshotEntry.SetVal ignored -> TYPE_SET;
             case SnapshotEntry.ZSetVal ignored -> TYPE_ZSET;
             case SnapshotEntry.BloomVal ignored -> TYPE_BLOOM;
+            case SnapshotEntry.StreamVal ignored -> TYPE_STREAM;
         };
         out.writeByte(tag);
         out.writeLong(entry.expireAtMillis());
@@ -139,6 +143,19 @@ public final class RdbCodec {
                 out.writeInt(b.words().size());
                 for (long w : b.words()) {
                     out.writeLong(w);
+                }
+            }
+            case SnapshotEntry.StreamVal st -> {
+                out.writeLong(st.lastId().millis());
+                out.writeLong(st.lastId().seq());
+                out.writeInt(st.entries().size());
+                for (StreamEntry e : st.entries()) {
+                    out.writeLong(e.id().millis());
+                    out.writeLong(e.id().seq());
+                    out.writeInt(e.fieldsAndValues().size());
+                    for (Bytes fv : e.fieldsAndValues()) {
+                        writeBytes(out, fv);
+                    }
                 }
             }
         }
@@ -208,6 +225,38 @@ public final class RdbCodec {
                     words.add(buf.getLong());
                 }
                 yield new SnapshotEntry.BloomVal(bitSize, hashFunctions, words);
+            }
+            case TYPE_STREAM -> {
+                if (buf.remaining() < 16) {
+                    throw new RdbException("truncated stream header");
+                }
+                long lastMs = buf.getLong();
+                long lastSeq = buf.getLong();
+                if (lastMs < 0 || lastSeq < 0) {
+                    throw new RdbException("negative stream last ID");
+                }
+                int n = readCount(buf);
+                List<StreamEntry> items = new ArrayList<>(n);
+                for (int i = 0; i < n; i++) {
+                    if (buf.remaining() < 16) {
+                        throw new RdbException("truncated stream entry ID");
+                    }
+                    long ms = buf.getLong();
+                    long seq = buf.getLong();
+                    if (ms < 0 || seq < 0) {
+                        throw new RdbException("negative stream entry ID");
+                    }
+                    int fvCount = readCount(buf);
+                    if ((fvCount & 1) != 0) {
+                        throw new RdbException("odd stream field/value count: " + fvCount);
+                    }
+                    List<Bytes> fvs = new ArrayList<>(fvCount);
+                    for (int j = 0; j < fvCount; j++) {
+                        fvs.add(readBytes(buf));
+                    }
+                    items.add(new StreamEntry(new StreamId(ms, seq), fvs));
+                }
+                yield new SnapshotEntry.StreamVal(new StreamId(lastMs, lastSeq), items);
             }
             default -> throw new RdbException("unknown RDB type tag: " + tag);
         };

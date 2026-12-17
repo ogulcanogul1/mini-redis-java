@@ -56,6 +56,16 @@ final class MemoryEstimator {
             }
             case RedisObject.BloomObj b ->
                 OBJECT_WRAPPER_OVERHEAD + 40L + (long) b.filter().wordCount() * 8L;
+            case RedisObject.StreamObj st -> {
+                long total = OBJECT_WRAPPER_OVERHEAD + 64L;
+                for (var e : st.entries().entrySet()) {
+                    total += 64L + (long) e.getValue().size() * 8L;
+                    for (Bytes b : e.getValue()) {
+                        total += estimateBytes(b);
+                    }
+                }
+                yield total;
+            }
         };
     }
 

@@ -95,6 +95,23 @@ public interface Keyspace {
     /** Tests whether {@code item} may be present in the Bloom filter at {@code key}. */
     KeyspaceResult<Boolean> bloomExists(Bytes key, Bytes item);
 
+    /**
+     * Appends an entry to the stream at {@code key} (creating it if absent). When {@code
+     * requestedId} is {@code null}, generates a monotonically increasing {@code <millis>-<seq>} ID
+     * from the keyspace clock. Returns {@link Optional#empty()} if {@code requestedId} is less than
+     * or equal to the stream's current top ID without modifying the keyspace.
+     */
+    KeyspaceResult<Optional<StreamId>> streamAdd(Bytes key, StreamId requestedId, List<Bytes> fieldsAndValues);
+
+    /** Returns the number of entries in the stream at {@code key} ({@code 0} if absent). */
+    KeyspaceResult<Integer> streamLen(Bytes key);
+
+    /**
+     * Returns entries in the stream at {@code key} with IDs in the inclusive range {@code [start,
+     * end]}. A negative {@code count} disables the limit; {@code 0} returns an empty list.
+     */
+    KeyspaceResult<List<StreamEntry>> streamRange(Bytes key, StreamId start, StreamId end, int count);
+
     /** Sets {@code key} to {@code value} unconditionally, clearing any existing TTL. */
     void set(Bytes key, Bytes value);
 

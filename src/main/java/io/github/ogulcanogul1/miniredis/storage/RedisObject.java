@@ -5,7 +5,9 @@ import io.github.ogulcanogul1.miniredis.ds.Bytes;
 import io.github.ogulcanogul1.miniredis.ds.Dict;
 import io.github.ogulcanogul1.miniredis.ds.SkipList;
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -29,7 +31,8 @@ abstract sealed class RedisObject
                 RedisObject.HashObj,
                 RedisObject.SetObj,
                 RedisObject.ZSetObj,
-                RedisObject.BloomObj {
+                RedisObject.BloomObj,
+                RedisObject.StreamObj {
 
     static final int LFU_INIT_VAL = 5;
     static final int DEFAULT_LFU_LOG_FACTOR = 10;
@@ -44,7 +47,8 @@ abstract sealed class RedisObject
         HASH,
         SET,
         ZSET,
-        BLOOM
+        BLOOM,
+        STREAM
     }
 
     private volatile long lru;
@@ -75,6 +79,10 @@ abstract sealed class RedisObject
 
     static BloomObj bloom(BloomFilter filter, long nowMillis) {
         return new BloomObj(filter, nowMillis);
+    }
+
+    static StreamObj stream(long nowMillis) {
+        return new StreamObj(nowMillis);
     }
 
     abstract Type type();
@@ -250,6 +258,32 @@ abstract sealed class RedisObject
 
         BloomFilter filter() {
             return filter;
+        }
+    }
+
+    static final class StreamObj extends RedisObject {
+        private final TreeMap<StreamId, List<Bytes>> entries = new TreeMap<>();
+        private StreamId lastId = StreamId.ZERO;
+
+        private StreamObj(long nowMillis) {
+            super(nowMillis);
+        }
+
+        @Override
+        Type type() {
+            return Type.STREAM;
+        }
+
+        TreeMap<StreamId, List<Bytes>> entries() {
+            return entries;
+        }
+
+        StreamId lastId() {
+            return lastId;
+        }
+
+        void setLastId(StreamId lastId) {
+            this.lastId = Objects.requireNonNull(lastId, "lastId");
         }
     }
 }

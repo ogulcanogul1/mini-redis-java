@@ -17,7 +17,7 @@ public record SnapshotEntry(Bytes key, long expireAtMillis, Value value) {
     }
 
     /** Polymorphic immutable value representation for RDB snapshots. */
-    public sealed interface Value permits StringVal, ListVal, HashVal, SetVal, ZSetVal, BloomVal {}
+    public sealed interface Value permits StringVal, ListVal, HashVal, SetVal, ZSetVal, BloomVal, StreamVal {}
 
     public record StringVal(Bytes value) implements Value {
         public StringVal {
@@ -61,6 +61,13 @@ public record SnapshotEntry(Bytes key, long expireAtMillis, Value value) {
             if (words.size() != bitSize / 64) {
                 throw new IllegalArgumentException("words size does not match bitSize / 64");
             }
+        }
+    }
+
+    public record StreamVal(StreamId lastId, List<StreamEntry> entries) implements Value {
+        public StreamVal {
+            Objects.requireNonNull(lastId, "lastId");
+            entries = List.copyOf(entries);
         }
     }
 }

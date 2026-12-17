@@ -252,6 +252,51 @@ final class KeyspaceSupport {
         return List.copyOf(out);
     }
 
+    static Optional<StreamId> addStream(
+            RedisObject.StreamObj streamObj, StreamId requestedId, List<Bytes> fieldsAndValues, long nowMillis) {
+        Objects.requireNonNull(fieldsAndValues, "fieldsAndValues");
+        if (fieldsAndValues.isEmpty() || (fieldsAndValues.size() & 1) != 0) {
+            throw new IllegalArgumentException("fieldsAndValues must be a non-empty even-sized list");
+        }
+        StreamId last = streamObj.lastId();
+        StreamId id;
+        if (requestedId == null) {
+            long ms = Math.max(0L, nowMillis);
+            if (ms > last.millis()) {
+                id = new StreamId(ms, 0L);
+            } else {
+                if (last.seq() == Long.MAX_VALUE) {
+                    throw new IllegalStateException("stream sequence overflow");
+                }
+                id = new StreamId(last.millis(), last.seq() + 1L);
+            }
+        } else {
+            if (requestedId.compareTo(last) <= 0) {
+                return Optional.empty();
+            }
+            id = requestedId;
+        }
+        streamObj.entries().put(id, List.copyOf(fieldsAndValues));
+        streamObj.setLastId(id);
+        return Optional.of(id);
+    }
+
+    static List<StreamEntry> rangeStream(RedisObject.StreamObj streamObj, StreamId start, StreamId end, int count) {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(end, "end");
+        if (count == 0 || start.compareTo(end) > 0) {
+            return List.of();
+        }
+        List<StreamEntry> result = new ArrayList<>();
+        for (var e : streamObj.entries().subMap(start, true, end, true).entrySet()) {
+            result.add(new StreamEntry(e.getKey(), e.getValue()));
+            if (count > 0 && result.size() >= count) {
+                break;
+            }
+        }
+        return List.copyOf(result);
+    }
+
     static SnapshotEntry toSnapshotEntry(Bytes key, RedisObject obj, Long expireAtMillis) {
         long exp = expireAtMillis == null ? -1L : expireAtMillis;
         SnapshotEntry.Value val = switch (obj) {
@@ -269,6 +314,8 @@ final class KeyspaceSupport {
                 yield new SnapshotEntry.BloomVal(
                         b.filter().bitSize(), b.filter().hashFunctions(), words);
             }
+            case RedisObject.StreamObj st ->
+                new SnapshotEntry.StreamVal(st.lastId(), rangeStream(st, StreamId.MIN, StreamId.MAX, -1));
         };
         return new SnapshotEntry(key, exp, val);
     }
@@ -302,6 +349,14 @@ final class KeyspaceSupport {
                     raw[i] = b.words().get(i);
                 }
                 yield RedisObject.bloom(new BloomFilter(b.bitSize(), b.hashFunctions(), raw), nowMillis);
+            }
+            case SnapshotEntry.StreamVal st -> {
+                RedisObject.StreamObj obj = RedisObject.stream(nowMillis);
+                for (StreamEntry e : st.entries()) {
+                    obj.entries().put(e.id(), e.fieldsAndValues());
+                }
+                obj.setLastId(st.lastId());
+                yield obj;
             }
         };
     }
