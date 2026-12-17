@@ -1,0 +1,375 @@
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-LTS
+# VM invoker: C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe
+# VM options: -Xms2g -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getDict
+# Parameters: (size = 1024)
+
+# Run progress: 0,00% complete, ETA 00:03:00
+# Fork: 1 of 3
+# Warmup Iteration   1: 8,358 ns/op
+# Warmup Iteration   2: 10,894 ns/op
+# Warmup Iteration   3: 8,967 ns/op
+# Warmup Iteration   4: 8,925 ns/op
+# Warmup Iteration   5: 8,630 ns/op
+Iteration   1: 8,461 ns/op
+Iteration   2: 8,754 ns/op
+Iteration   3: 8,333 ns/op
+Iteration   4: 8,735 ns/op
+Iteration   5: 8,169 ns/op
+
+# Run progress: 5,56% complete, ETA 00:02:56
+# Fork: 2 of 3
+# Warmup Iteration   1: 8,556 ns/op
+# Warmup Iteration   2: 8,467 ns/op
+# Warmup Iteration   3: 8,304 ns/op
+# Warmup Iteration   4: 8,501 ns/op
+# Warmup Iteration   5: 8,865 ns/op
+Iteration   1: 8,661 ns/op
+Iteration   2: 8,493 ns/op
+Iteration   3: 8,413 ns/op
+Iteration   4: 8,520 ns/op
+Iteration   5: 8,109 ns/op
+
+# Run progress: 11,11% complete, ETA 00:02:46
+# Fork: 3 of 3
+# Warmup Iteration   1: 8,374 ns/op
+# Warmup Iteration   2: 8,459 ns/op
+# Warmup Iteration   3: 8,859 ns/op
+# Warmup Iteration   4: 8,490 ns/op
+# Warmup Iteration   5: 8,118 ns/op
+Iteration   1: 7,944 ns/op
+Iteration   2: 8,305 ns/op
+Iteration   3: 8,875 ns/op
+Iteration   4: 9,181 ns/op
+Iteration   5: 8,490 ns/op
+
+
+Result "io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getDict":
+  8,496 ±(99.9%) 0,338 ns/op [Average]
+  (min, avg, max) = (7,944, 8,496, 9,181), stdev = 0,316
+  CI (99.9%): [8,158, 8,834] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-LTS
+# VM invoker: C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe
+# VM options: -Xms2g -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getDict
+# Parameters: (size = 1048576)
+
+# Run progress: 16,67% complete, ETA 00:02:35
+# Fork: 1 of 3
+# Warmup Iteration   1: 134,793 ns/op
+# Warmup Iteration   2: 121,677 ns/op
+# Warmup Iteration   3: 122,350 ns/op
+# Warmup Iteration   4: 129,318 ns/op
+# Warmup Iteration   5: 119,556 ns/op
+Iteration   1: 115,860 ns/op
+Iteration   2: 121,255 ns/op
+Iteration   3: 120,587 ns/op
+Iteration   4: 120,014 ns/op
+Iteration   5: 116,654 ns/op
+
+# Run progress: 22,22% complete, ETA 00:02:26
+# Fork: 2 of 3
+# Warmup Iteration   1: 143,044 ns/op
+# Warmup Iteration   2: 129,014 ns/op
+# Warmup Iteration   3: 121,868 ns/op
+# Warmup Iteration   4: 133,171 ns/op
+# Warmup Iteration   5: 125,804 ns/op
+Iteration   1: 128,085 ns/op
+Iteration   2: 134,834 ns/op
+Iteration   3: 130,448 ns/op
+Iteration   4: 131,683 ns/op
+Iteration   5: 130,560 ns/op
+
+# Run progress: 27,78% complete, ETA 00:02:16
+# Fork: 3 of 3
+# Warmup Iteration   1: 154,836 ns/op
+# Warmup Iteration   2: 142,413 ns/op
+# Warmup Iteration   3: 138,894 ns/op
+# Warmup Iteration   4: 139,209 ns/op
+# Warmup Iteration   5: 141,399 ns/op
+Iteration   1: 133,163 ns/op
+Iteration   2: 134,759 ns/op
+Iteration   3: 127,193 ns/op
+Iteration   4: 127,167 ns/op
+Iteration   5: 130,966 ns/op
+
+
+Result "io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getDict":
+  126,882 ±(99.9%) 6,863 ns/op [Average]
+  (min, avg, max) = (115,860, 126,882, 134,834), stdev = 6,419
+  CI (99.9%): [120,019, 133,744] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-LTS
+# VM invoker: C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe
+# VM options: -Xms2g -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getHashMap
+# Parameters: (size = 1024)
+
+# Run progress: 33,33% complete, ETA 00:02:06
+# Fork: 1 of 3
+# Warmup Iteration   1: 7,909 ns/op
+# Warmup Iteration   2: 7,875 ns/op
+# Warmup Iteration   3: 7,739 ns/op
+# Warmup Iteration   4: 7,403 ns/op
+# Warmup Iteration   5: 8,004 ns/op
+Iteration   1: 6,897 ns/op
+Iteration   2: 7,052 ns/op
+Iteration   3: 7,016 ns/op
+Iteration   4: 7,063 ns/op
+Iteration   5: 7,757 ns/op
+
+# Run progress: 38,89% complete, ETA 00:01:55
+# Fork: 2 of 3
+# Warmup Iteration   1: 7,594 ns/op
+# Warmup Iteration   2: 7,526 ns/op
+# Warmup Iteration   3: 8,116 ns/op
+# Warmup Iteration   4: 9,394 ns/op
+# Warmup Iteration   5: 7,918 ns/op
+Iteration   1: 8,801 ns/op
+Iteration   2: 7,571 ns/op
+Iteration   3: 9,347 ns/op
+Iteration   4: 10,739 ns/op
+Iteration   5: 9,515 ns/op
+
+# Run progress: 44,44% complete, ETA 00:01:45
+# Fork: 3 of 3
+# Warmup Iteration   1: 11,048 ns/op
+# Warmup Iteration   2: 9,778 ns/op
+# Warmup Iteration   3: 9,960 ns/op
+# Warmup Iteration   4: 9,541 ns/op
+# Warmup Iteration   5: 10,732 ns/op
+Iteration   1: 9,483 ns/op
+Iteration   2: 9,699 ns/op
+Iteration   3: 9,659 ns/op
+Iteration   4: 10,445 ns/op
+Iteration   5: 8,845 ns/op
+
+
+Result "io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getHashMap":
+  8,659 ±(99.9%) 1,413 ns/op [Average]
+  (min, avg, max) = (6,897, 8,659, 10,739), stdev = 1,322
+  CI (99.9%): [7,246, 10,073] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-LTS
+# VM invoker: C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe
+# VM options: -Xms2g -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getHashMap
+# Parameters: (size = 1048576)
+
+# Run progress: 50,00% complete, ETA 00:01:34
+# Fork: 1 of 3
+# Warmup Iteration   1: 139,607 ns/op
+# Warmup Iteration   2: 120,674 ns/op
+# Warmup Iteration   3: 124,974 ns/op
+# Warmup Iteration   4: 124,900 ns/op
+# Warmup Iteration   5: 124,557 ns/op
+Iteration   1: 126,648 ns/op
+Iteration   2: 138,449 ns/op
+Iteration   3: 126,358 ns/op
+Iteration   4: 124,953 ns/op
+Iteration   5: 128,002 ns/op
+
+# Run progress: 55,56% complete, ETA 00:01:24
+# Fork: 2 of 3
+# Warmup Iteration   1: 133,305 ns/op
+# Warmup Iteration   2: 116,309 ns/op
+# Warmup Iteration   3: 119,636 ns/op
+# Warmup Iteration   4: 124,411 ns/op
+# Warmup Iteration   5: 124,948 ns/op
+Iteration   1: 125,257 ns/op
+Iteration   2: 122,872 ns/op
+Iteration   3: 129,201 ns/op
+Iteration   4: 123,425 ns/op
+Iteration   5: 127,335 ns/op
+
+# Run progress: 61,11% complete, ETA 00:01:14
+# Fork: 3 of 3
+# Warmup Iteration   1: 136,619 ns/op
+# Warmup Iteration   2: 121,706 ns/op
+# Warmup Iteration   3: 124,342 ns/op
+# Warmup Iteration   4: 125,186 ns/op
+# Warmup Iteration   5: 131,646 ns/op
+Iteration   1: 125,603 ns/op
+Iteration   2: 124,359 ns/op
+Iteration   3: 127,790 ns/op
+Iteration   4: 126,152 ns/op
+Iteration   5: 126,890 ns/op
+
+
+Result "io.github.ogulcanogul1.miniredis.bench.DictGetBenchmark.getHashMap":
+  126,886 ±(99.9%) 3,883 ns/op [Average]
+  (min, avg, max) = (122,872, 126,886, 138,449), stdev = 3,632
+  CI (99.9%): [123,003, 130,769] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-LTS
+# VM invoker: C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe
+# VM options: -Xms2g -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.github.ogulcanogul1.miniredis.bench.DictPutBenchmark.fillDict
+
+# Run progress: 66,67% complete, ETA 00:01:03
+# Fork: 1 of 3
+# Warmup Iteration   1: 18,599 ns/op
+# Warmup Iteration   2: 12,010 ns/op
+# Warmup Iteration   3: 11,960 ns/op
+# Warmup Iteration   4: 12,821 ns/op
+# Warmup Iteration   5: 13,721 ns/op
+Iteration   1: 14,149 ns/op
+Iteration   2: 12,530 ns/op
+Iteration   3: 13,098 ns/op
+Iteration   4: 13,443 ns/op
+Iteration   5: 13,455 ns/op
+
+# Run progress: 72,22% complete, ETA 00:00:53
+# Fork: 2 of 3
+# Warmup Iteration   1: 16,733 ns/op
+# Warmup Iteration   2: 11,913 ns/op
+# Warmup Iteration   3: 11,060 ns/op
+# Warmup Iteration   4: 13,542 ns/op
+# Warmup Iteration   5: 12,822 ns/op
+Iteration   1: 13,049 ns/op
+Iteration   2: 13,236 ns/op
+Iteration   3: 13,724 ns/op
+Iteration   4: 14,444 ns/op
+Iteration   5: 14,225 ns/op
+
+# Run progress: 77,78% complete, ETA 00:00:42
+# Fork: 3 of 3
+# Warmup Iteration   1: 19,857 ns/op
+# Warmup Iteration   2: 11,977 ns/op
+# Warmup Iteration   3: 12,174 ns/op
+# Warmup Iteration   4: 13,084 ns/op
+# Warmup Iteration   5: 12,919 ns/op
+Iteration   1: 12,788 ns/op
+Iteration   2: 13,002 ns/op
+Iteration   3: 13,135 ns/op
+Iteration   4: 12,849 ns/op
+Iteration   5: 14,466 ns/op
+
+
+Result "io.github.ogulcanogul1.miniredis.bench.DictPutBenchmark.fillDict":
+  13,440 ±(99.9%) 0,668 ns/op [Average]
+  (min, avg, max) = (12,530, 13,440, 14,466), stdev = 0,624
+  CI (99.9%): [12,772, 14,107] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-LTS
+# VM invoker: C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe
+# VM options: -Xms2g -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 5 iterations, 1 s each
+# Measurement: 5 iterations, 1 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.github.ogulcanogul1.miniredis.bench.DictPutBenchmark.fillHashMap
+
+# Run progress: 83,33% complete, ETA 00:00:31
+# Fork: 1 of 3
+# Warmup Iteration   1: 25,733 ns/op
+# Warmup Iteration   2: 16,248 ns/op
+# Warmup Iteration   3: 16,426 ns/op
+# Warmup Iteration   4: 15,629 ns/op
+# Warmup Iteration   5: 16,536 ns/op
+Iteration   1: 16,332 ns/op
+Iteration   2: 15,669 ns/op
+Iteration   3: 15,909 ns/op
+Iteration   4: 15,614 ns/op
+Iteration   5: 15,974 ns/op
+
+# Run progress: 88,89% complete, ETA 00:00:21
+# Fork: 2 of 3
+# Warmup Iteration   1: 23,291 ns/op
+# Warmup Iteration   2: 15,697 ns/op
+# Warmup Iteration   3: 15,769 ns/op
+# Warmup Iteration   4: 15,441 ns/op
+# Warmup Iteration   5: 16,157 ns/op
+Iteration   1: 17,010 ns/op
+Iteration   2: 16,552 ns/op
+Iteration   3: 15,751 ns/op
+Iteration   4: 15,703 ns/op
+Iteration   5: 15,983 ns/op
+
+# Run progress: 94,44% complete, ETA 00:00:10
+# Fork: 3 of 3
+# Warmup Iteration   1: 28,683 ns/op
+# Warmup Iteration   2: 17,372 ns/op
+# Warmup Iteration   3: 15,869 ns/op
+# Warmup Iteration   4: 16,174 ns/op
+# Warmup Iteration   5: 14,948 ns/op
+Iteration   1: 16,390 ns/op
+Iteration   2: 15,956 ns/op
+Iteration   3: 16,253 ns/op
+Iteration   4: 15,616 ns/op
+Iteration   5: 15,041 ns/op
+
+
+Result "io.github.ogulcanogul1.miniredis.bench.DictPutBenchmark.fillHashMap":
+  15,984 ±(99.9%) 0,506 ns/op [Average]
+  (min, avg, max) = (15,041, 15,984, 17,010), stdev = 0,473
+  CI (99.9%): [15,478, 16,489] (assumes normal distribution)
+
+
+# Run complete. Total time: 00:03:11
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                      (size)  Mode  Cnt    Score   Error  Units
+DictGetBenchmark.getDict         1024  avgt   15    8,496 ± 0,338  ns/op
+DictGetBenchmark.getDict      1048576  avgt   15  126,882 ± 6,863  ns/op
+DictGetBenchmark.getHashMap      1024  avgt   15    8,659 ± 1,413  ns/op
+DictGetBenchmark.getHashMap   1048576  avgt   15  126,886 ± 3,883  ns/op
+DictPutBenchmark.fillDict         N/A  avgt   15   13,440 ± 0,668  ns/op
+DictPutBenchmark.fillHashMap      N/A  avgt   15   15,984 ± 0,506  ns/op
+
+Benchmark result is saved to D:/backend_projects/java_redis/bench/results/2026-12-17-1842-dict/jmh.json
